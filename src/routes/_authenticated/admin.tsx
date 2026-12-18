@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "../../lib/supabase";
-import { decideApplication } from "../../server/applications.server";
+import { decideApplication } from "../../server/applications";
 import { DECISION_STAGES } from "../../lib/stage";
 import { formatETB } from "../../lib/loan";
 

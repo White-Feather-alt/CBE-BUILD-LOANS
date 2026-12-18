@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ProgressHeader } from "../components/ProgressHeader";
 import { ETHIOPIAN_REGIONS, EMPLOYMENT_STATUSES, LOAN_PURPOSES, normalizeEthiopianPhone } from "../lib/ethiopia";
 import { calculateLoan, formatETB, LOAN_DURATIONS, LOAN_MAX, LOAN_MIN, LOAN_STEP } from "../lib/loan";
-import { createApplication } from "../server/applications.server";
+import { createApplication } from "../server/applications";
 import { useLang } from "../lib/i18n";
 
 export const Route = createFileRoute("/apply")({ component: ApplyPage });

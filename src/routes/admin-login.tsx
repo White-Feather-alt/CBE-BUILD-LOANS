@@ -25,7 +25,7 @@ function AdminLoginPage() {
         await supabase.auth.signOut();
         throw new Error("Account does not have admin privileges");
       }
-      navigate({ to: "/_authenticated/admin" });
+      navigate({ to: "/admin" });
     } catch (err: any) {
       toast.error(err.message || "Sign-in failed");
     } finally {

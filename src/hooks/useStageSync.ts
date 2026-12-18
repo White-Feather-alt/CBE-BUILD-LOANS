@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { getApplication } from "../server/applications.server";
+import { getApplication } from "../server/applications";
 import { STAGE_ROUTE_MAP, type ApplicationStage } from "../lib/stage";
 
 export function useStageSync(entryStages: ApplicationStage[], waitingStage?: ApplicationStage) {

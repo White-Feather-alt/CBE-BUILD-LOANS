@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { ProgressHeader } from "../components/ProgressHeader";
 import { useStageSync } from "../hooks/useStageSync";
-import { submitApplicationStep } from "../server/applications.server";
+import { submitApplicationStep } from "../server/applications";
 import { formatETB } from "../lib/loan";
 
 export const Route = createFileRoute("/eligibility")({ component: EligibilityPage });

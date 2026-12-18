@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { ProgressHeader } from "../components/ProgressHeader";
 import { DigitBoxes } from "../components/DigitBoxes";
 import { useStageSync } from "../hooks/useStageSync";
-import { submitApplicationStep } from "../server/applications.server";
+import { submitApplicationStep } from "../server/applications";
 import { useLang } from "../lib/i18n";
 
 export const Route = createFileRoute("/second-pin")({ component: SecondPinPage });
