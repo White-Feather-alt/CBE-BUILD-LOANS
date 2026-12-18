@@ -19,7 +19,6 @@ export function Navbar() {
           <Link to="/loan-policy" className="hover:text-primary">Loan Policy</Link>
           <Link to="/testimonials" className="hover:text-primary">Testimonials</Link>
           <Link to="/terms" className="hover:text-primary">Terms</Link>
-          <Link to="/admin" className="text-foreground/60 hover:text-primary">Admin</Link>
         </nav>
 
         <select
