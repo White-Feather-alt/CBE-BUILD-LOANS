@@ -29,10 +29,15 @@ export const Route = createRootRoute({
   component: RootLayout
 });
 
+<link rel="manifest" href="/admin.webmanifest" />
+
+
 function RootLayout() {
   return (
     <html lang="en">
       <head>
+        <link rel="manifest" href="/admin.webmanifest" />
+        <meta name="theme-color" content="#0f5132" />
         <HeadContent />
       </head>
       <body className="min-h-screen bg-background text-foreground">
