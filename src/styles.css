@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Tell CSS language services that Tailwind CSS v4 defines this directive. */
+/* css-languageserver: ignore unknownAtRules */
+
+@theme inline {
+  --color-primary: oklch(0.42 0.15 318);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-accent: oklch(0.76 0.12 86);
+  --color-accent-foreground: oklch(0.25 0.08 318);
+  --color-background: oklch(0.985 0.004 240);
+  --color-foreground: oklch(0.22 0.06 318);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.129 0.042 264.695);
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0.129 0.042 264.695);
+  --color-destructive: oklch(0.577 0.245 27.325);
+  --color-border: oklch(0.929 0.013 255.508);
+  --color-input: oklch(0.929 0.013 255.508);
+  --color-ring: oklch(0.55 0.13 318);
+  --radius-sm: calc(0.75rem - 4px);
+  --radius-md: calc(0.75rem - 2px);
+  --radius-lg: 0.75rem;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+}
+
+@layer base {
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}

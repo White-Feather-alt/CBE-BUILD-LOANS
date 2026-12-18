@@ -1,0 +1,13 @@
+{
+  "name": "CBE LOANS CREDIT Admin",
+  "short_name": "CBE Admin",
+  "scope": "/admin",
+  "start_url": "/admin",
+  "display": "standalone",
+  "theme_color": "#4b1859",
+  "background_color": "#faf9fb",
+  "icons": [
+    { "src": "/cbe-loans-logo.jpg", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "/cbe-loans-logo.jpg", "sizes": "512x512", "type": "image/jpeg" }
+  ]
+}

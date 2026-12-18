@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: cbe-loans-credit
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npx vite build
+    startCommand: node .output/server/index.mjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: TELEGRAM_API_KEY
+        sync: false
