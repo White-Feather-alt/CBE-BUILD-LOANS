@@ -166,6 +166,16 @@ interface LangContextValue {
   t: (key: TranslationKey) => string;
 }
 
+export type LocalizedText = Partial<Record<Lang, string>> & { en: string };
+
+/** Standalone helper for LocalizedText objects (used in index.tsx, etc.) */
+export function t(text: LocalizedText, lang: Lang): string {
+  return text[lang] ?? text.en;
+}
+
+/** Alias so __root.tsx works without changing its import */
+export const I18nProvider = LangProvider;
+
 const LangContext = createContext<LangContextValue | null>(null);
 
 function isValidLang(value: string | null): value is Lang {
