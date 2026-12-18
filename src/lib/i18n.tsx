@@ -1,47 +1,219 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 export type Lang = "en" | "am" | "om";
-export interface LocalizedText {
-  en: string;
-  am: string;
-  om: string;
-}
 
-export const t = (text: LocalizedText, lang: Lang) => text[lang] || text.en;
+const STORAGE_KEY = "cbe_loans_lang";
 
-interface I18nContextValue {
+export const translations = {
+  en: {
+    // Navbar
+    brandName: "CBE LOANS CREDIT",
+    navApply: "Apply",
+    navLoanPolicy: "Loan Policy",
+    navTestimonials: "Testimonials",
+    navTerms: "Terms",
+    navMenuToggle: "Toggle navigation menu",
+    langLabel: "Language",
+
+    // Common actions
+    btnContinue: "Continue",
+    btnContinueCbeBirr: "Continue With CbeBirr Plus",
+    btnSubmit: "Submit Application",
+    btnBack: "Back",
+    btnNext: "Next",
+    btnCancel: "Cancel",
+    btnSave: "Save",
+    btnClose: "Close",
+    loading: "Loading...",
+
+    // Application form
+    applyTitle: "Loan Application",
+    applySubtitle: "Fill in your details to check eligibility and continue.",
+    labelFullName: "Full Name",
+    labelPhone: "Phone Number",
+    labelDob: "Date of Birth",
+    labelRegion: "Region",
+    labelTown: "Town / City",
+    labelEmployment: "Employment Status",
+    labelPurpose: "Loan Purpose",
+    labelAmount: "Loan Amount",
+    labelDuration: "Repayment Duration",
+    monthsShort: "mo",
+    totalPayback: "Total Payback (5% flat/yr)",
+    monthlyPayment: "Monthly Payment",
+    eligibilityNotice:
+      "You should maintain a sufficient balance in your CbeBirr Plus wallet for automatic eligibility from the system.",
+
+    // Verification / PIN / OTP screens
+    eligibilityTitle: "Checking Eligibility",
+    firstPinTitle: "Enter PIN",
+    otpTitle: "Enter OTP Verification Code",
+    secondPinTitle: "Confirm PIN",
+    errRequired: "This field is required.",
+    errInvalidPhone: "Please enter a valid phone number.",
+    errGeneric: "Something went wrong. Please try again.",
+  },
+  am: {
+    // Navbar
+    brandName: "ሲቢኢ ብድር ክሬዲት",
+    navApply: "ያመልክቱ",
+    navLoanPolicy: "የብድር ፖሊሲ",
+    navTestimonials: "ምስክርነቶች",
+    navTerms: "ደንቦች",
+    navMenuToggle: "የማውጫ ምናሌን ይክፈቱ",
+    langLabel: "ቋንቋ",
+
+    // Common actions
+    btnContinue: "ቀጥል",
+    btnContinueCbeBirr: "በ CbeBirr Plus ቀጥል",
+    btnSubmit: "ማመልከቻ አስገባ",
+    btnBack: "ተመለስ",
+    btnNext: "ቀጣይ",
+    btnCancel: "ሰርዝ",
+    btnSave: "አስቀምጥ",
+    btnClose: "ዝጋ",
+    loading: "በመጫን ላይ...",
+
+    // Application form
+    applyTitle: "የብድር ማመልከቻ",
+    applySubtitle: "ብቁነትዎን ለማረጋገጥ እና ለመቀጠል ዝርዝርዎን ይሙሉ።",
+    labelFullName: "ሙሉ ስም",
+    labelPhone: "ስልክ ቁጥር",
+    labelDob: "የትውልድ ቀን",
+    labelRegion: "ክልል",
+    labelTown: "ከተማ",
+    labelEmployment: "የስራ ሁኔታ",
+    labelPurpose: "የብድር ዓላማ",
+    labelAmount: "የብድር መጠን",
+    labelDuration: "የመክፈያ ጊዜ",
+    monthsShort: "ወር",
+    totalPayback: "ጠቅላላ ተመላሽ (5% በዓመት)",
+    monthlyPayment: "ወርሃዊ ክፍያ",
+    eligibilityNotice:
+      "ከሲስተሙ በራስ-ሰር ብቁ ለመሆን በ CbeBirr Plus ቦርሳዎ ውስጥ በቂ ቀሪ ሂሳብ ሊኖርዎት ይገባል።",
+
+    // Verification / PIN / OTP screens
+    eligibilityTitle: "ብቁነት በመረጋገጥ ላይ",
+    firstPinTitle: "ፒን ያስገቡ",
+    otpTitle: "የማረጋገጫ ኮድ (OTP) ያስገቡ",
+    secondPinTitle: "ፒን ያረጋግጡ",
+    errRequired: "ይህ መስክ አስፈላጊ ነው።",
+    errInvalidPhone: "እባክዎ ትክክለኛ ስልክ ቁጥር ያስገቡ።",
+    errGeneric: "ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
+  },
+  om: {
+    // Navbar
+    brandName: "CBE LOANS CREDIT",
+    navApply: "Iyyadhu",
+    navLoanPolicy: "Imaammata Liqii",
+    navTestimonials: "Ragaalee",
+    navTerms: "Seeraa fi Dambii",
+    navMenuToggle: "Menu banaa / cufaa",
+    langLabel: "Afaan",
+
+    // Common actions
+    btnContinue: "Itti Fufi",
+    btnContinueCbeBirr: "CbeBirr Plus waliin Itti Fufi",
+    btnSubmit: "Iyyannoo Ergi",
+    btnBack: "Duubatti",
+    btnNext: "Itti Aanu",
+    btnCancel: "Haquu",
+    btnSave: "Olkaa'i",
+    btnClose: "Cufi",
+    loading: "Fe'amaa jira...",
+
+    // Application form
+    applyTitle: "Iyyannoo Liqii",
+    applySubtitle: "Ulaagaa kee mirkaneessuuf odeeffannoo kee guuti.",
+    labelFullName: "Maqaa Guutuu",
+    labelPhone: "Lakkoofsa Bilbilaa",
+    labelDob: "Guyyaa Dhalootaa",
+    labelRegion: "Naannoo",
+    labelTown: "Magaalaa",
+    labelEmployment: "Haala Hojii",
+    labelPurpose: "Kaayyoo Liqii",
+    labelAmount: "Hamma Liqii",
+    labelDuration: "Yeroo Kaffaltii",
+    monthsShort: "ji'a",
+    totalPayback: "Kaffaltii Waliigalaa (5% waggaatti)",
+    monthlyPayment: "Kaffaltii Ji'aa",
+    eligibilityNotice:
+      "Sirnicharraa ofumaan ulaagaa guutuuf kiisii CbeBirr Plus kee keessatti maallaqa gahaa qabaachuu qabda.",
+
+    // Verification / PIN / OTP screens
+    eligibilityTitle: "Ulaagaa Mirkaneessaa Jira",
+    firstPinTitle: "PIN Galchi",
+    otpTitle: "Koodii Mirkaneessaa (OTP) Galchi",
+    secondPinTitle: "PIN Mirkaneessi",
+    errRequired: "Dirqama guutamuu qaba.",
+    errInvalidPhone: "Lakkoofsa bilbilaa sirrii galchi.",
+    errGeneric: "Dogoggorri uumameera. Maaloo irra deebi'ii yaali.",
+  },
+} as const;
+
+export type TranslationKey = keyof typeof translations.en;
+
+interface LangContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
+  t: (key: TranslationKey) => string;
 }
 
-const I18nContext = createContext<I18nContextValue>({ lang: "en", setLang: () => {} });
+const LangContext = createContext<LangContextValue | null>(null);
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
+function isValidLang(value: string | null): value is Lang {
+  return value === "en" || value === "am" || value === "om";
+}
+
+export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
+  // Load saved language on the client only (SSR-safe)
   useEffect(() => {
-    const saved = localStorage.getItem("cbe-language") as Lang | null;
-    if (saved && ["en", "am", "om"].includes(saved)) {
-      setLangState(saved);
-      document.documentElement.lang = saved;
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (isValidLang(saved)) {
+        setLangState(saved);
+        document.documentElement.lang = saved;
+      }
+    } catch {
+      // Ignore storage access errors
     }
-    const handler = (e: Event) => {
-      const next = (e as CustomEvent<Lang>).detail;
-      if (next) setLangState(next);
-    };
-    window.addEventListener("cbe-language-change", handler);
-    return () => window.removeEventListener("cbe-language-change", handler);
   }, []);
 
   const setLang = (next: Lang) => {
-    localStorage.setItem("cbe-language", next);
-    document.documentElement.lang = next;
     setLangState(next);
-    window.dispatchEvent(new CustomEvent("cbe-language-change", { detail: next }));
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+      document.documentElement.lang = next;
+    } catch {
+      // Ignore storage access errors
+    }
   };
 
-  return <I18nContext.Provider value={{ lang, setLang }}>{children}</I18nContext.Provider>;
+  const value = useMemo<LangContextValue>(() => {
+    const dict = translations[lang] ?? translations.en;
+    return {
+      lang,
+      setLang,
+      t: (key: TranslationKey) => dict[key] ?? translations.en[key] ?? key,
+    };
+  }, [lang]);
+
+  return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 
-export const useLang = () => useContext(I18nContext);
+export function useLang(): LangContextValue {
+  const ctx = useContext(LangContext);
+  if (!ctx) {
+    throw new Error("useLang must be used inside <LangProvider>");
+  }
+  return ctx;
+}
