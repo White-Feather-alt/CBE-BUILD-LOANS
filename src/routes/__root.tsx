@@ -4,7 +4,10 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  useRouterState,
 } from "@tanstack/react-router";
+import { Toaster } from "sonner";
+import appCss from "../styles.css?url";
 import { I18nProvider } from "../lib/i18n";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -17,12 +20,13 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "CBE LOANS CREDIT" },
     ],
+    links: [{ rel: "stylesheet", href: appCss }],
   }),
-  shellComponent: RootShell,
+  shellComponent: RootDocument,
   component: RootComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
@@ -37,16 +41,22 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  const isAdmin = pathname.startsWith("/admin");
+
   return (
     <I18nProvider>
       <div className="flex min-h-screen flex-col">
-        <Navbar />
+        {!isAdmin && <Navbar />}
         <main className="flex-1">
           <Outlet />
         </main>
-        <Footer />
-        <FloatingNotificationCarousel />
+        {!isAdmin && <Footer />}
+        {!isAdmin && <FloatingNotificationCarousel />}
       </div>
+      <Toaster richColors position="top-right" />
     </I18nProvider>
   );
 }
