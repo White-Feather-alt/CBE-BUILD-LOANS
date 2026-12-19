@@ -27,7 +27,7 @@ export function useAdminPwaInstall() {
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
-        .register("/admin-sw.js", { scope: "/admin" })
+        .register("/admin-sw.js", { scope: "/" })
         .then(() => setSwRegistered(true))
         .catch(() => setSwRegistered(false));
     }
