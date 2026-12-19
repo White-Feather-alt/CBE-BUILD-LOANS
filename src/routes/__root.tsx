@@ -1,58 +1,71 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
+import {
+  Outlet,
+  createRootRoute,
+  useRouterState,
+} from "@tanstack/react-router";
 import { Toaster } from "sonner";
-import appCss from "../styles.css?url";
 import { I18nProvider } from "../lib/i18n";
-import { LanguageGate } from "../components/LanguageGate";
 import { Navbar } from "../components/Navbar";
-
-const queryClient = new QueryClient();
+import { Footer } from "../components/Footer";
 
 export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1.0" },
-      { title: "CBE LOANS CREDIT — Digital Loan Origination (Ethiopia)" },
-      { property: "og:title", content: "CBE LOANS CREDIT" },
-      { property: "og:description", content: "Fast digital loans in ETB integrated with CbeBirr Plus." },
-      { property: "og:image", content: "/og-cbe-loans.jpg" }
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      }
-    ]
-  }),
-  component: RootLayout
+  component: RootComponent,
 });
 
-<link rel="manifest" href="/admin.webmanifest" />
+function RootShell() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
 
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
 
-function RootLayout() {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    const manifestHref = isAdminRoute ? "/admin.webmanifest" : "";
+    let manifestLink = document.querySelector<HTMLLinkElement>(
+      'link[rel="manifest"]'
+    );
+
+    if (manifestHref) {
+      if (!manifestLink) {
+        manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        document.head.appendChild(manifestLink);
+      }
+      manifestLink.href = manifestHref;
+    } else if (manifestLink) {
+      manifestLink.remove();
+    }
+
+    let themeMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    );
+    if (!themeMeta) {
+      themeMeta = document.createElement("meta");
+      themeMeta.name = "theme-color";
+      document.head.appendChild(themeMeta);
+    }
+    themeMeta.content = isAdminRoute ? "#9c098d" : "#ffffff";
+  }, [isAdminRoute]);
+
   return (
-    <html lang="en">
-      <head>
-        <link rel="manifest" href="/admin.webmanifest" />
-        <meta name="theme-color" content="#0f5132" />
-        <HeadContent />
-      </head>
-      <body className="min-h-screen bg-background text-foreground">
-        <QueryClientProvider client={queryClient}>
-          <I18nProvider>
-            <LanguageGate />
-            <Navbar />
-            <main>
-              <Outlet />
-            </main>
-            <Toaster richColors position="top-center" />
-          </I18nProvider>
-        </QueryClientProvider>
-        <Scripts />
-      </body>
-    </html>
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      {!isAdminRoute && <Navbar />}
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      {!isAdminRoute && <Footer />}
+      <Toaster richColors position="top-center" />
+    </div>
+  );
+}
+
+function RootComponent() {
+  return (
+    <I18nProvider>
+      <RootShell />
+    </I18nProvider>
   );
 }
