@@ -5,5 +5,12 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [tanstackStart(), nitro(), viteReact(), tailwindcss()]
+  plugins: [
+    tanstackStart(),
+    nitro({
+      serverDir: "./server",
+    }),
+    viteReact(),
+    tailwindcss(),
+  ],
 });
