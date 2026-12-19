@@ -10,6 +10,7 @@ export function useAdminPwaInstall() {
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIosSafari, setIsIosSafari] = useState(false);
+  const [swRegistered, setSwRegistered] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -27,12 +28,13 @@ export function useAdminPwaInstall() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/admin-sw.js", { scope: "/admin" })
-        .catch(() => {});
+        .then(() => setSwRegistered(true))
+        .catch(() => setSwRegistered(false));
     }
 
-    const onBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
     };
 
     const onAppInstalled = () => {
@@ -44,10 +46,7 @@ export function useAdminPwaInstall() {
     window.addEventListener("appinstalled", onAppInstalled);
 
     return () => {
-      window.removeEventListener(
-        "beforeinstallprompt",
-        onBeforeInstallPrompt
-      );
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
@@ -68,6 +67,7 @@ export function useAdminPwaInstall() {
     canInstall: Boolean(deferredPrompt) && !isInstalled,
     isInstalled,
     isIosSafari,
+    swRegistered,
     installAdminApp,
   };
 }
