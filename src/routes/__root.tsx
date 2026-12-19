@@ -1,15 +1,25 @@
 import { useEffect } from "react";
 import {
+  HeadContent,
   Outlet,
+  Scripts,
   createRootRoute,
   useRouterState,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
+import appCss from "../styles.css?url";
 import { I18nProvider } from "../lib/i18n";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 
 export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+    ],
+    links: [{ rel: "stylesheet", href: appCss }],
+  }),
   component: RootComponent,
 });
 
@@ -18,7 +28,10 @@ function RootShell() {
     select: (state) => state.location.pathname,
   });
 
-  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminRoute =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/admin-login";
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -47,18 +60,26 @@ function RootShell() {
       themeMeta.name = "theme-color";
       document.head.appendChild(themeMeta);
     }
-    themeMeta.content = isAdminRoute ? "#9c098d" : "#ffffff";
+    themeMeta.content = isAdminRoute ? "#0f5132" : "#ffffff";
   }, [isAdminRoute]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {!isAdminRoute && <Navbar />}
-      <main className="flex-1">
-        <Outlet />
-      </main>
-      {!isAdminRoute && <Footer />}
-      <Toaster richColors position="top-center" />
-    </div>
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        <div className="flex min-h-screen flex-col">
+          {!isAdminRoute && <Navbar />}
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          {!isAdminRoute && <Footer />}
+          <Toaster richColors position="top-center" />
+        </div>
+        <Scripts />
+      </body>
+    </html>
   );
 }
 
