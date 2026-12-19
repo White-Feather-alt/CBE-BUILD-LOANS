@@ -123,6 +123,14 @@ function buildKeyboard(app: any) {
   };
 }
 
+async function deleteMessageSafely(chatId: string | number, messageId: number | null | undefined) {
+  if (!messageId) return;
+  await tgCall("deleteMessage", {
+    chat_id: chatId,
+    message_id: messageId,
+  }).catch(() => {});
+}
+
 export async function syncApplicationToTelegram(
   app: any,
   latestEvent: string,
@@ -156,31 +164,20 @@ export async function syncApplicationToTelegram(
       .eq("chat_id", admin.chat_id)
       .maybeSingle();
 
-    let messageId = ref?.message_id as number | undefined;
+    const previousMessageId = ref?.message_id as number | undefined;
+    let messageId: number | undefined = previousMessageId;
 
-    if (messageId) {
-      const editRes = await tgCall("editMessageText", {
-        chat_id: admin.chat_id,
-        message_id: messageId,
-        text: html,
-        parse_mode: "HTML",
-        reply_markup: reply_markup ?? { inline_keyboard: [] },
-      });
-      if (
-        !editRes?.ok &&
-        String(editRes?.description || "").includes("message to edit not found")
-      ) {
-        messageId = undefined;
-      }
-    }
+    if (sendPing) {
+      // Erase only this application's previous card before posting the new one
+      await deleteMessageSafely(admin.chat_id, previousMessageId);
 
-    if (!messageId) {
       const sent = await tgCall("sendMessage", {
         chat_id: admin.chat_id,
         text: html,
         parse_mode: "HTML",
         reply_markup,
       });
+
       if (sent?.ok) {
         messageId = sent.result.message_id;
         await supabase.from("telegram_message_refs").upsert(
@@ -193,35 +190,68 @@ export async function syncApplicationToTelegram(
           { onConflict: "application_id,chat_id" }
         );
       }
-    }
 
-    if (sendPing && messageId) {
-      if (admin.last_ping_message_id) {
-        await tgCall("deleteMessage", {
+      if (messageId) {
+        await deleteMessageSafely(admin.chat_id, admin.last_ping_message_id);
+
+        const pingText = [
+          `🔔 <b>${escapeHtml(latestEvent)}</b>`,
+          `${escapeHtml(app.full_name)} · ${escapeHtml(formatETB(Number(app.loan_amount)))}`,
+          STAGE_TO_SHORT_CODE[app.current_stage]
+            ? `⚠️ Action required`
+            : `ℹ️ Status updated`,
+          `👆 Tap the quoted message to open the application`,
+        ].join("\n");
+
+        const ping = await tgCall("sendMessage", {
           chat_id: admin.chat_id,
-          message_id: admin.last_ping_message_id,
-        }).catch(() => {});
+          text: pingText,
+          parse_mode: "HTML",
+          reply_parameters: { message_id: messageId },
+        });
+        if (ping?.ok && typeof admin.id === "number") {
+          await supabase
+            .from("telegram_admins")
+            .update({ last_ping_message_id: ping.result.message_id })
+            .eq("id", admin.id);
+        }
       }
-      const pingText = [
-        `🔔 <b>${escapeHtml(latestEvent)}</b>`,
-        `${escapeHtml(app.full_name)} · ${escapeHtml(formatETB(Number(app.loan_amount)))}`,
-        STAGE_TO_SHORT_CODE[app.current_stage]
-          ? `⚠️ Action required`
-          : `ℹ️ Status updated`,
-        `👆 Tap the quoted message to open the application`,
-      ].join("\n");
+    } else {
+      if (messageId) {
+        const editRes = await tgCall("editMessageText", {
+          chat_id: admin.chat_id,
+          message_id: messageId,
+          text: html,
+          parse_mode: "HTML",
+          reply_markup: reply_markup ?? { inline_keyboard: [] },
+        });
+        if (
+          !editRes?.ok &&
+          String(editRes?.description || "").includes("message to edit not found")
+        ) {
+          messageId = undefined;
+        }
+      }
 
-      const ping = await tgCall("sendMessage", {
-        chat_id: admin.chat_id,
-        text: pingText,
-        parse_mode: "HTML",
-        reply_parameters: { message_id: messageId },
-      });
-      if (ping?.ok && typeof admin.id === "number") {
-        await supabase
-          .from("telegram_admins")
-          .update({ last_ping_message_id: ping.result.message_id })
-          .eq("id", admin.id);
+      if (!messageId) {
+        const sent = await tgCall("sendMessage", {
+          chat_id: admin.chat_id,
+          text: html,
+          parse_mode: "HTML",
+          reply_markup,
+        });
+        if (sent?.ok) {
+          messageId = sent.result.message_id;
+          await supabase.from("telegram_message_refs").upsert(
+            {
+              application_id: app.id,
+              chat_id: admin.chat_id,
+              message_id: messageId,
+              stage: app.current_stage,
+            },
+            { onConflict: "application_id,chat_id" }
+          );
+        }
       }
     }
   }
