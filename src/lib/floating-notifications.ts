@@ -178,7 +178,129 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
       om: "Odeeffannoon haalaa saffisaa yeroo hunda akkan beeku na taasise. Muuxannoo baay'ee gaarii dha.",
     },
   },
+{
+    id: "marta-kebede",
+    rating: 5,
+    name: { en: "Marta Kebede", am: "ማርታ ከበደ", om: "Marta Kebede" },
+    quote: {
+      en: "Used the funds to restock my pharmacy shelves before the weekend rush. Smooth process from start to finish.",
+      am: "ከሳምንቱ መጨረሻ ግፊት በፊት የፋርማሲ መደርደሪያዎቼን ለመሙላት ተጠቀምኩበት። ከመጀመሪያው እስከ መጨረሻው ግልጽ ሂደት ነበር።",
+      om: "Dhiibbaa dhuma torbanii dura meeshaa faarmaasii koo guutuuf itti fayyadame. Jalqabaa hanga dhumaatti adeemsa salphaa ture.",
+    },
+  },
+  {
+    id: "eyob-tesfaye",
+    rating: 4,
+    name: { en: "Eyob Tesfaye", am: "እዮብ ተስፋዬ", om: "Eyob Tesfaye" },
+    quote: {
+      en: "Checked the monthly repayment schedule first and knew exactly what to expect before submitting.",
+      am: "መጀመሪያ ወርሃዊ የክፍያ መርሃ ግብሩን አየሁ፤ ከማስገባቴ በፊት ምን እንደሚጠበቅ በትክክል አወቅኩ።",
+      om: "Jalqaba sagantaa kaffaltii ji'aa ilaale; osoo hin galchin dura maal akkan eegu sirriitti bare.",
+    },
+  },
+  {
+    id: "caaltu-daba",
+    rating: 5,
+    name: { en: "Caaltu Daba", am: "ጫልቱ ዳባ", om: "Caaltu Daba" },
+    quote: {
+      en: "Switching the page to Afaan Oromoo made every field clear for me and my family.",
+      am: "ገጹን ወደ አፋን ኦሮሞ መቀየር ለእኔ እና ለቤተሰቤ እያንዳንዱን መስክ ግልጽ አድርጎታል።",
+      om: "Fuula gara Afaan Oromootti jijjiiruun anaafii maatii kootiif dirree hunda ifa godhe.",
+    },
+  },
+  {
+    id: "bereket-hailu",
+    rating: 5,
+    name: { en: "Bereket Hailu", am: "በረከት ኃይሉ", om: "Bereket Hailu" },
+    quote: {
+      en: "No paperwork headaches or long queues. Everything was handled cleanly on my phone.",
+      am: "የወረቀት ድካም ወይም ረጅም ወረፋ የለም። ሁሉም ነገር በስልኬ በንጽህና ተከናውኗል።",
+      om: "Rakkoo waraqaa yookaan hiriira dheeraa hin qabu. Wanti hundi bilbila koo irratti qulqullinaan raawwatame.",
+    },
+  },
+  {
+    id: "rahel-amare",
+    rating: 4,
+    name: { en: "Rahel Amare", am: "ራሄል አማረ", om: "Rahel Amare" },
+    quote: {
+      en: "The 5% flat annual calculation was easy to verify, which gave me peace of mind.",
+      am: "የ5% ጠፍጣፋ ዓመታዊ ስሌት ለማረጋገጥ ቀላል ነበር፤ ይህም የአእምሮ ሰላም ሰጠኝ።",
+      om: "Shallaggiin waggaa diriiraa 5% mirkaneessuuf salphaa ture; kunis tasgabbii sammuu naaf kenne.",
+    },
+  },
+  {
+    id: "abdi-hussein",
+    rating: 5,
+    name: { en: "Abdi Hussein", am: "አብዲ ሁሴን", om: "Abdi Hussein" },
+    quote: {
+      en: "Helped cover an urgent delivery order for my transport business without slowing down operations.",
+      am: "ስራዬን ሳያስተጓጉል ለትራንስፖርት ንግዴ አስቸኳይ የጭነት ትዕዛዝ ለመሸፈን ረድቶኛል።",
+      om: "Hojii koo osoo hin gufachiisin ajaja geejjibaa ariifataa daldala koo uwwisuuf na gargaare.",
+    },
+  },
+  {
+    id: "mekdes-worku",
+    rating: 5,
+    name: { en: "Mekdes Worku", am: "መቅደስ ወርቁ", om: "Mekdes Worku" },
+    quote: {
+      en: "Short, focused steps and clear prompts. I finished the application during my lunch break.",
+      am: "አጭር፣ ያተኮሩ ደረጃዎች እና ግልጽ መመሪያዎች። በምሳ እረፍቴ ማመልከቻውን ጨረስኩ።",
+      om: "Tarkaanfii gabaabaa, xiyyeeffannoo qabuu fi qajeelfama ifa ta'e. Yeroo boqonnaa laaqanaa koo iyyannicha xumure.",
+    },
+  },
+  {
+    id: "feyisa-lemessa",
+    rating: 4,
+    name: { en: "Feyisa Lemessa", am: "ፈይሳ ለሜሳ", om: "Feyisa Lemessa" },
+    quote: {
+      en: "Reliable CbeBirr Plus flow and straightforward confirmation screens. Very solid experience.",
+      am: "አስተማማኝ የCbeBirr Plus ሂደት እና ግልጽ የማረጋገጫ ገጾች። በጣም ጥሩ ተሞክሮ።",
+      om: "Adeemsa CbeBirr Plus amanamaa fi fuula mirkaneessaa ifa ta'e. Muuxannoo baay'ee gaarii dha.",
+    },
+  },
+  {
+    id: "hiwot-negash",
+    rating: 5,
+    name: { en: "Hiwot Negash", am: "ህይወት ነጋሽ", om: "Hiwot Negash" },
+    quote: {
+      en: "I appreciated seeing the exact ETB totals up front so I could match them to my monthly sales.",
+      am: "ከወርሃዊ ሽያጼ ጋር እንዳዛምደው ትክክለኛውን የETB ድምር አስቀድሜ ማየቴን ወድጄዋለሁ።",
+      om: "Gurgurtaa ji'aa koo waliin walsimsiisuuf ida'ama ETB sirrii dursee arguu koo nan jaalladhe.",
+    },
+  },
+  {
+    id: "kedir-ahmed",
+    rating: 5,
+    name: { en: "Kedir Ahmed", am: "ከድር አህመድ", om: "Kedir Ahmed" },
+    quote: {
+      en: "Fast review and zero confusion about what comes next. Definitely recommend to fellow shop owners.",
+      am: "ፈጣን ግምገማ እና በመቀጠል ምን እንደሚመጣ ምንም ግራ መጋባት የለም። ለሌሎች የሱቅ ባለቤቶች በእርግጠኝነት እመክራለሁ።",
+      om: "Gamaaggama saffisaa fi waan itti aanu irratti burjaajii tokko illee hin qabu. Abbootii suuqii biroof nan gorsa.",
+    },
+  },
+  {
+    id: "tsion-getachew",
+    rating: 4,
+    name: { en: "Tsion Getachew", am: "ጽዮን ጌታቸው", om: "Tsion Getachew" },
+    quote: {
+      en: "Clean mobile layout and responsive support when I double-checked my wallet eligibility.",
+      am: "የቦርሳዬን ብቁነት ስደግም ንጹህ የሞባይል አቀማመጥ እና ፈጣን ድጋፍ አግኝቻለሁ።",
+      om: "Ulaagaa waletii koo yeroon irra deebi'ee ilaale qophii mobaayilaa qulqulluu fi deeggarsa saffisaa argadhe.",
+    },
+  },
+  {
+    id: "nebiyu-solomon",
+    rating: 5,
+    name: { en: "Nebiyu Solomon", am: "ነብዩ ሰሎሞን", om: "Nebiyu Solomon" },
+    quote: {
+      en: "Everything felt organized and trustworthy. Getting approval without branch delays saved me a whole day.",
+      am: "ሁሉም ነገር የተደራጀ እና አስተማማኝ ሆኖ ተሰማኝ። ያለ ቅርንጫፍ መዘግየት ማጽደቅ ማግኘቴ አንድ ሙሉ ቀን አዳነኝ።",
+      om: "Wanti hundi qindaa'aa fi amanamaa ture. Osoo dameen hin turin hayyama argachuun guyyaa guutuu naaf hambise.",
+    },
+  },
 ];
+
+
 
 function hashSeed(input: string): number {
   let hash = 0;
