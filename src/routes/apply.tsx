@@ -21,6 +21,10 @@ import { t, useLang, type LocalizedText } from "../lib/i18n";
 
 export const Route = createFileRoute("/apply")({ component: ApplyPage });
 
+const CURRENT_YEAR = new Date().getFullYear();
+const MIN_BIRTH_YEAR = CURRENT_YEAR - 100;
+const MAX_BIRTH_YEAR = CURRENT_YEAR - 18;
+
 const COPY = {
   brandTitle: {
     en: "CBE LOANS CREDIT",
@@ -47,10 +51,20 @@ const COPY = {
     am: "በCbeBirr Plus የተመዘገበውን ስልክ ቁጥር ይጠቀሙ (+251 9… / 09… / 07…)",
     om: "Lakkoofsa bilbilaa CbeBirr Plus irratti galmaa'e fayyadami (+251 9… / 09… / 07…)",
   } satisfies LocalizedText,
-  dob: {
-    en: "Date of Birth",
-    am: "የትውልድ ቀን",
-    om: "Guyyaa Dhalootaa",
+  birthYear: {
+    en: "Year of Birth",
+    am: "የትውልድ ዓመት",
+    om: "Waggaa Dhalootaa",
+  } satisfies LocalizedText,
+  birthYearPlaceholder: {
+    en: "e.g. 1995",
+    am: "ምሳሌ፡ 1995",
+    om: "fkn. 1995",
+  } satisfies LocalizedText,
+  errBirthYear: {
+    en: `Enter a valid 4-digit year of birth (${MIN_BIRTH_YEAR}–${MAX_BIRTH_YEAR})`,
+    am: `እባክዎ ትክክለኛ 4-አሃዝ የትውልድ ዓመት ያስገቡ (${MIN_BIRTH_YEAR}–${MAX_BIRTH_YEAR})`,
+    om: `Waggaa dhalootaa dijitii 4 sirrii galchi (${MIN_BIRTH_YEAR}–${MAX_BIRTH_YEAR})`,
   } satisfies LocalizedText,
   region: {
     en: "Region",
@@ -189,7 +203,7 @@ function ApplyPage() {
   const [form, setForm] = useState({
     full_name: "",
     phone_number: "",
-    date_of_birth: "",
+    birth_year: "",
     region: "",
     town: "",
     employment_status: "Employed",
@@ -210,10 +224,33 @@ function ApplyPage() {
       toast.error(t(COPY.errPhone, lang));
       return;
     }
+
+    const yearNum = Number(form.birth_year);
+    if (
+      !/^\d{4}$/.test(form.birth_year) ||
+      !Number.isInteger(yearNum) ||
+      yearNum < MIN_BIRTH_YEAR ||
+      yearNum > MAX_BIRTH_YEAR
+    ) {
+      toast.error(t(COPY.errBirthYear, lang));
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await createApplication({
-        data: { ...form, language_preference: lang },
+        data: {
+          full_name: form.full_name,
+          phone_number: form.phone_number,
+          date_of_birth: `${yearNum}-01-01`,
+          region: form.region,
+          town: form.town,
+          employment_status: form.employment_status,
+          loan_purpose: form.loan_purpose,
+          loan_amount: form.loan_amount,
+          loan_duration: form.loan_duration,
+          language_preference: lang,
+        },
       });
       localStorage.setItem("cbe-app-id", res.id);
       localStorage.setItem("cbe-app-secret", res.secret);
@@ -277,15 +314,20 @@ function ApplyPage() {
 
           <div>
             <label className="mb-1 block text-sm font-medium">
-              {t(COPY.dob, lang)}
+              {t(COPY.birthYear, lang)}
             </label>
             <input
               required
-              type="date"
-              value={form.date_of_birth}
-              onChange={(e) =>
-                setForm({ ...form, date_of_birth: e.target.value })
-              }
+              type="text"
+              inputMode="numeric"
+              pattern="\d{4}"
+              maxLength={4}
+              placeholder={t(COPY.birthYearPlaceholder, lang)}
+              value={form.birth_year}
+              onChange={(e) => {
+                const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 4);
+                setForm({ ...form, birth_year: digitsOnly });
+              }}
               className="w-full rounded-xl border border-input px-3.5 py-2.5 text-sm outline-none focus:border-primary"
             />
           </div>
