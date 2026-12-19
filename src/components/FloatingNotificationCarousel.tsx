@@ -13,10 +13,25 @@ import {
 type Phase = "entering" | "visible" | "exiting" | "gap";
 
 const ENTER_MS = 350;
-const HOLD_MS = 3000;
+const VISIBLE_MS = 5000;
 const EXIT_MS = 350;
-const GAP_MS = 180;
+const GAP_MS = 3000;
 const POLL_MS = 45_000;
+
+function StarRating({ rating }: { rating: 4 | 5 }) {
+  return (
+    <div
+      className="flex items-center gap-0.5 text-[11px] leading-none text-amber-300"
+      aria-label={`${rating} out of 5 stars`}
+    >
+      {Array.from({ length: 5 }, (_, idx) => (
+        <span key={idx} className={idx < rating ? "opacity-100" : "opacity-30"}>
+          ★
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export function FloatingNotificationCarousel() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -50,7 +65,6 @@ export function FloatingNotificationCarousel() {
         };
         if (cancelled || !Array.isArray(payload.notifications)) return;
 
-        // Deduplicate against previously seen approval IDs in this session
         const deduped: ApprovedLoanNotification[] = [];
         for (const item of payload.notifications) {
           if (!item?.id) continue;
@@ -98,7 +112,7 @@ export function FloatingNotificationCarousel() {
     if (phase === "entering") {
       timeoutId = window.setTimeout(() => setPhase("visible"), ENTER_MS);
     } else if (phase === "visible") {
-      timeoutId = window.setTimeout(() => setPhase("exiting"), HOLD_MS);
+      timeoutId = window.setTimeout(() => setPhase("exiting"), VISIBLE_MS);
     } else if (phase === "exiting") {
       timeoutId = window.setTimeout(() => setPhase("gap"), EXIT_MS);
     } else {
@@ -119,12 +133,17 @@ export function FloatingNotificationCarousel() {
 
   const motionClass =
     phase === "entering"
-      ? "translate-y-4 opacity-0"
+      ? "translate-y-4 opacity-0 pointer-events-none"
       : phase === "visible"
         ? "translate-y-0 opacity-100"
         : phase === "exiting"
-          ? "-translate-y-4 opacity-0"
-          : "translate-y-4 opacity-0 pointer-events-none";
+          ? "-translate-y-4 opacity-0 pointer-events-none"
+          : "translate-y-3 opacity-0 pointer-events-none";
+
+  const surfaceClass =
+    current.kind === "approval"
+      ? "border-fuchsia-300/40 bg-gradient-to-br from-purple-900/85 via-violet-950/85 to-indigo-950/85 text-white ring-1 ring-purple-300/30 shadow-[0_14px_36px_rgba(76,29,149,0.45)]"
+      : "border-purple-300/30 bg-gradient-to-br from-violet-950/80 via-purple-900/75 to-slate-950/85 text-white ring-1 ring-white/15 shadow-[0_12px_32px_rgba(59,7,100,0.38)]";
 
   return (
     <aside
@@ -132,37 +151,30 @@ export function FloatingNotificationCarousel() {
       aria-atomic="true"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="fixed bottom-4 left-4 z-40 w-[calc(100vw-2rem)] max-w-xs sm:bottom-5 sm:left-5 sm:w-80"
+      className="fixed bottom-12 left-4 z-40 w-[calc(100vw-2rem)] max-w-[272px] sm:bottom-14 sm:left-5 sm:w-[292px]"
     >
       <div
-        className={`relative rounded-2xl border p-3.5 shadow-xl backdrop-blur-md transition-all duration-300 ease-out motion-reduce:transition-none ${motionClass} ${
-          current.kind === "approval"
-            ? "border-emerald-500/40 bg-card/95 text-card-foreground ring-1 ring-emerald-500/20"
-            : "border-border bg-card/95 text-card-foreground"
-        }`}
+        className={`relative rounded-2xl border p-3 backdrop-blur-xl transition-all duration-300 ease-out motion-reduce:transition-none ${motionClass} ${surfaceClass}`}
       >
         <button
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t(FLOATING_COPY.dismissLabel, activeLang)}
-          className="absolute right-2.5 top-2.5 rounded-lg px-1.5 py-0.5 text-xs font-semibold text-foreground/50 transition hover:bg-foreground/10 hover:text-foreground"
+          className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-xs font-semibold text-purple-100/70 transition hover:bg-white/10 hover:text-white"
         >
           ×
         </button>
 
         {current.kind === "approval" ? (
           <div className="pr-5">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              <span>🎉</span>
-              <span>{t(FLOATING_COPY.approvalBadge, activeLang)}</span>
-            </div>
-            <p className="mt-2 text-xs font-extrabold tracking-tight text-foreground">
+            <StarRating rating={current.rating} />
+            <p className="mt-1.5 text-[11px] font-extrabold tracking-tight text-purple-100">
               {t(FLOATING_COPY.congratulations, activeLang)}
             </p>
-            <p className="mt-0.5 text-sm font-extrabold text-foreground">
+            <p className="mt-0.5 text-[13px] font-extrabold text-white">
               {current.fullName}
             </p>
-            <p className="mt-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            <p className="mt-0.5 text-[11px] font-semibold text-purple-200">
               {t(FLOATING_COPY.qualifiedForPrefix, activeLang)}{" "}
               {formatETB(current.loanAmount, 0)}{" "}
               {t(FLOATING_COPY.qualifiedForSuffix, activeLang)}
@@ -170,14 +182,11 @@ export function FloatingNotificationCarousel() {
           </div>
         ) : (
           <div className="pr-5">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-bold text-primary">
-              <span aria-hidden="true">“</span>
-              <span>{t(FLOATING_COPY.testimonialBadge, activeLang)}</span>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-foreground/85">
+            <StarRating rating={current.rating} />
+            <p className="mt-1.5 text-[11.5px] leading-snug text-purple-50/95">
               “{t(current.quote, activeLang)}”
             </p>
-            <p className="mt-2 text-xs font-bold text-foreground">
+            <p className="mt-1.5 text-[11px] font-bold text-purple-200">
               — {t(current.name, activeLang)}
             </p>
           </div>

@@ -12,6 +12,7 @@ export interface TestimonialItem {
   id: string;
   name: LocalizedText;
   quote: LocalizedText;
+  rating?: 4 | 5;
   location?: LocalizedText;
 }
 
@@ -21,6 +22,7 @@ export type CarouselCard =
       key: string;
       fullName: string;
       loanAmount: number;
+      rating: 4 | 5;
       approvedAt?: string;
     }
   | {
@@ -28,15 +30,11 @@ export type CarouselCard =
       key: string;
       name: LocalizedText;
       quote: LocalizedText;
+      rating: 4 | 5;
       location?: LocalizedText;
     };
 
 export const FLOATING_COPY = {
-  approvalBadge: {
-    en: "Approved Loan",
-    am: "የጸደቀ ብድር",
-    om: "Liqii Mirkanaa'e",
-  } satisfies LocalizedText,
   congratulations: {
     en: "🎉 Congratulations! 🎉",
     am: "🎉 እንኳን ደስ አለዎት! 🎉",
@@ -52,11 +50,6 @@ export const FLOATING_COPY = {
     am: "🎉🎉",
     om: "🎉🎉",
   } satisfies LocalizedText,
-  testimonialBadge: {
-    en: "Customer Story",
-    am: "የደንበኛ አስተያየት",
-    om: "Yaada Maamilaa",
-  } satisfies LocalizedText,
   dismissLabel: {
     en: "Dismiss notification",
     am: "ማሳወቂያ ዝጋ",
@@ -67,6 +60,7 @@ export const FLOATING_COPY = {
 export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   {
     id: "abreham-tadese",
+    rating: 5,
     name: { en: "Abreham Tadese", am: "አብርሃም ታደሰ", om: "Abreham Tadese" },
     quote: {
       en: "Very easy to apply. I did not believe this at first, but now I have received my loan!",
@@ -76,6 +70,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "gatasew",
+    rating: 5,
     name: { en: "Gatasew", am: "ጋታሰው", om: "Gatasew" },
     quote: {
       en: "I made sure I had 10% of the loan I wanted in my CBE Birr wallet. I got my loan within a few minutes. Thank you, CBE LOANS!",
@@ -85,6 +80,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "hana-mohammed",
+    rating: 5,
     name: { en: "Hana Mohammed", am: "ሃና መሐመድ", om: "Hana Mohammed" },
     quote: {
       en: "The application process was simple and straightforward. I received assistance when I needed it. Thank you!",
@@ -94,6 +90,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "dawit",
+    rating: 4,
     name: { en: "Dawit", am: "ዳዊት", om: "Dawit" },
     quote: {
       en: "I am very happy with the service. Applying for a loan was much easier than I expected.",
@@ -103,6 +100,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "meron",
+    rating: 5,
     name: { en: "Meron", am: "ሜሮን", om: "Meron" },
     quote: {
       en: "Fast, convenient and easy to use. I really appreciate this service!",
@@ -112,6 +110,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "tesfaye",
+    rating: 5,
     name: { en: "Tesfaye", am: "ተስፋዬ", om: "Tesfaye" },
     quote: {
       en: "I completed my application without any difficulties. Thank you for making the process so simple!",
@@ -121,6 +120,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "selam",
+    rating: 4,
     name: { en: "Selam", am: "ሰላም", om: "Selam" },
     quote: {
       en: "I never expected the process to be this easy. Thank you for the excellent service!",
@@ -130,6 +130,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "mohammed",
+    rating: 5,
     name: { en: "Mohammed", am: "መሐመድ", om: "Mohammed" },
     quote: {
       en: "Very convenient service. I was able to apply without visiting a physical office.",
@@ -139,6 +140,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "yohannes",
+    rating: 5,
     name: { en: "Yohannes Bekele", am: "ዮሐንስ በቀለ", om: "Yohannes Bekele" },
     quote: {
       en: "Transparent loan terms and clear monthly figures helped me plan my repayment with confidence.",
@@ -148,6 +150,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "tigist",
+    rating: 4,
     name: { en: "Tigist Alemu", am: "ትዕግስት ዓለሙ", om: "Tigist Alemu" },
     quote: {
       en: "Everything worked smoothly on my phone. No confusing steps or hidden surprises.",
@@ -157,6 +160,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "bontu",
+    rating: 5,
     name: { en: "Bontu Gemeda", am: "ቦንቱ ገመዳ", om: "Bontu Gemeda" },
     quote: {
       en: "Having Afaan Oromoo support made every step comfortable from start to approval.",
@@ -166,6 +170,7 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
   },
   {
     id: "samuel",
+    rating: 4,
     name: { en: "Samuel Girma", am: "ሳሙኤል ግርማ", om: "Samuel Girma" },
     quote: {
       en: "Quick status updates kept me informed the whole time. Great experience overall.",
@@ -174,6 +179,18 @@ export const PREDEFINED_TESTIMONIALS: TestimonialItem[] = [
     },
   },
 ];
+
+function hashSeed(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+function pickRating(seed: string): 4 | 5 {
+  return hashSeed(seed) % 5 === 0 ? 4 : 5;
+}
 
 /**
  * Mixes approved loan notifications and predefined testimonials so neither
@@ -197,6 +214,7 @@ export function buildMixedCarouselCards(
       key: `approval-${app.id}`,
       fullName: app.fullName.trim(),
       loanAmount: Number(app.loanAmount),
+      rating: pickRating(`approval-${app.id}-${app.fullName}`),
       approvedAt: app.approvedAt,
     });
   }
@@ -206,6 +224,7 @@ export function buildMixedCarouselCards(
     key: `testimonial-${item.id}`,
     name: item.name,
     quote: item.quote,
+    rating: item.rating ?? pickRating(`testimonial-${item.id}`),
     location: item.location,
   }));
 
@@ -216,7 +235,6 @@ export function buildMixedCarouselCards(
   let aIdx = 0;
   let tIdx = 0;
 
-  // Pattern: 1 approval, 1 testimonial, 1 approval, 2 testimonials...
   while (aIdx < uniqueApprovals.length || tIdx < testimonialCards.length) {
     if (aIdx < uniqueApprovals.length) {
       mixed.push(uniqueApprovals[aIdx++]);
@@ -226,10 +244,7 @@ export function buildMixedCarouselCards(
     }
     if (tIdx < testimonialCards.length && aIdx >= uniqueApprovals.length) {
       mixed.push(testimonialCards[tIdx++]);
-    } else if (
-      tIdx < testimonialCards.length &&
-      mixed.length % 4 === 0
-    ) {
+    } else if (tIdx < testimonialCards.length && mixed.length % 4 === 0) {
       mixed.push(testimonialCards[tIdx++]);
     }
   }
