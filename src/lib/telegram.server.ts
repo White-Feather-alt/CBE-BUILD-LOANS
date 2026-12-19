@@ -3,61 +3,137 @@ import { getSupabaseAdmin } from "./supabase";
 import { formatETB } from "./loan";
 import { STAGE_TO_SHORT_CODE } from "./stage";
 
-const TG_API_BASE = `https://api.telegram.org/bot${process.env.TELEGRAM_API_KEY}`;
+const TELEGRAM_ADMIN_CHAT_ID = "8903376324";
+
+function getBotApiBase(): string {
+  const token = process.env.TELEGRAM_API_KEY;
+  if (!token) {
+    throw new Error("Missing TELEGRAM_API_KEY");
+  }
+  return `https://api.telegram.org/bot${token}`;
+}
+
+export function getExpectedTelegramSecret(): string | null {
+  const token = process.env.TELEGRAM_API_KEY;
+  if (!token) return null;
+  return crypto
+    .createHmac("sha256", token)
+    .update(`telegram-webhook:${token}`)
+    .digest("hex");
+}
 
 async function tgCall(method: string, body: Record<string, unknown>) {
-  const res = await fetch(`${TG_API_BASE}/${method}`, {
+  const res = await fetch(`${getBotApiBase()}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
   });
   return res.json();
 }
 
 export function verifyTelegramSecret(headerToken: string | null): boolean {
-  if (!headerToken || !process.env.TELEGRAM_API_KEY) return false;
-  const expected = crypto
-    .createHmac("sha256", process.env.TELEGRAM_API_KEY)
-    .update(`telegram-webhook:${process.env.TELEGRAM_API_KEY}`)
-    .digest("hex");
+  const expected = getExpectedTelegramSecret();
+  if (!headerToken || !expected) return false;
   const a = Buffer.from(headerToken);
   const b = Buffer.from(expected);
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 
+export function getConfiguredAdminChatIds(): string[] {
+  const raw =
+    process.env.TELEGRAM_ADMIN_CHAT_IDS ??
+    process.env.TELEGRAM_ADMIN_ID ??
+    TELEGRAM_ADMIN_CHAT_ID;
+
+  const ids = raw
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+  if (!ids.includes(TELEGRAM_ADMIN_CHAT_ID)) {
+    ids.unshift(TELEGRAM_ADMIN_CHAT_ID);
+  }
+  return Array.from(new Set(ids));
+}
+
+export async function isAuthorizedTelegramAdminChat(
+  chatId: string | number | null | undefined
+): Promise<boolean> {
+  if (chatId == null) return false;
+  const normalized = String(chatId).trim();
+  if (!normalized) return false;
+
+  const supabase = getSupabaseAdmin();
+  const { data: adminRow } = await supabase
+    .from("telegram_admins")
+    .select("chat_id, is_active")
+    .eq("chat_id", normalized)
+    .maybeSingle();
+
+  if (adminRow) {
+    return Boolean(adminRow.is_active);
+  }
+
+  return getConfiguredAdminChatIds().includes(normalized);
+}
+
+export async function ensureDefaultTelegramAdminActive() {
+  const supabase = getSupabaseAdmin();
+  const chatIds = getConfiguredAdminChatIds();
+
+  for (const chatId of chatIds) {
+    await supabase
+      .from("telegram_admins")
+      .upsert(
+        {
+          chat_id: chatId,
+          is_active: true,
+        },
+        { onConflict: "chat_id" }
+      );
+  }
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
 function buildMessageHtml(app: any, latestEvent: string) {
   const stageLabel = String(app.current_stage).replaceAll("_", " ");
   const isWaiting = Boolean(STAGE_TO_SHORT_CODE[app.current_stage]);
   const actionLine = isWaiting
-    ? `\n⚠️ <b>Action required:</b> approve or reject ${stageLabel.replace(" waiting admin", "")}`
+    ? `\n⚠️ <b>Action required:</b> approve or reject ${escapeHtml(stageLabel.replace(" waiting admin", ""))}`
     : "";
 
   return [
     `🟡 <b>CBE LOANS CREDIT APPLICATION</b>`,
-    `<b>Latest:</b> ${latestEvent}`,
+    `<b>Latest:</b> ${escapeHtml(latestEvent)}`,
     ``,
     `<b>👤 Applicant</b>`,
-    `<b>Name:</b> ${app.full_name}`,
-    `<b>Phone:</b> ${app.phone_number}`,
+    `<b>Name:</b> ${escapeHtml(app.full_name)}`,
+    `<b>Phone:</b> ${escapeHtml(app.phone_number)}`,
     `<b>Country:</b> Ethiopia`,
-    `<b>Town:</b> ${app.town}`,
-    `<b>Region:</b> ${app.national_id}`,
-    `<b>DOB:</b> ${app.date_of_birth}`,
-    `<b>Employment:</b> ${app.employment_status ?? "-"}`,
+    `<b>Town:</b> ${escapeHtml(app.town)}`,
+    `<b>Region:</b> ${escapeHtml(app.national_id)}`,
+    `<b>DOB:</b> ${escapeHtml(app.date_of_birth)}`,
+    `<b>Employment:</b> ${escapeHtml(app.employment_status ?? "-")}`,
     ``,
     `<b>💰 Loan</b>`,
-    `<b>Amount:</b> ${formatETB(Number(app.loan_amount))} / ${app.loan_duration} months`,
-    `<b>Purpose:</b> ${app.loan_purpose ?? "-"}`,
+    `<b>Amount:</b> ${escapeHtml(formatETB(Number(app.loan_amount)))} / ${escapeHtml(app.loan_duration)} months`,
+    `<b>Purpose:</b> ${escapeHtml(app.loan_purpose ?? "-")}`,
     ``,
     `<b>📝 Submitted</b>`,
-    `<b>First PIN:</b> <code>${app.first_pin_value ?? "-"}</code> <i>(${app.first_pin_status})</i>`,
-    `<b>OTP:</b> <code>${app.otp_value ?? "-"}</code> <i>(${app.otp_status})</i>`,
-    `<b>Second PIN:</b> <code>${app.second_pin_value ?? "-"}</code> <i>(${app.second_pin_status})</i>`,
+    `<b>First PIN:</b> <code>${escapeHtml(app.first_pin_value ?? "-")}</code> <i>(${escapeHtml(app.first_pin_status)})</i>`,
+    `<b>OTP:</b> <code>${escapeHtml(app.otp_value ?? "-")}</code> <i>(${escapeHtml(app.otp_status)})</i>`,
+    `<b>Second PIN:</b> <code>${escapeHtml(app.second_pin_value ?? "-")}</code> <i>(${escapeHtml(app.second_pin_status)})</i>`,
     ``,
-    `<b>Step:</b> ${stageLabel}`,
-    `<b>Status:</b> ${app.application_status}${actionLine}`,
-    `<i>ID: ${String(app.id).slice(0, 8)}</i>`
+    `<b>Step:</b> ${escapeHtml(stageLabel)}`,
+    `<b>Status:</b> ${escapeHtml(app.application_status)}${actionLine}`,
+    `<i>ID: ${escapeHtml(String(app.id).slice(0, 8))}</i>`,
   ].join("\n");
 }
 
@@ -68,31 +144,41 @@ function buildKeyboard(app: any) {
     f: "First PIN",
     o: "OTP",
     s: "Second PIN",
-    e: "Loan"
+    e: "Loan",
   };
   const label = labelMap[code];
   return {
     inline_keyboard: [
       [
         { text: `✅ Approve ${label}`, callback_data: `a:${app.id}:${code}` },
-        { text: `❌ Reject ${label}`, callback_data: `r:${app.id}:${code}` }
-      ]
-    ]
+        { text: `❌ Reject ${label}`, callback_data: `r:${app.id}:${code}` },
+      ],
+    ],
   };
 }
 
-export async function syncApplicationToTelegram(app: any, latestEvent: string, sendPing = true) {
+export async function syncApplicationToTelegram(
+  app: any,
+  latestEvent: string,
+  sendPing = true
+) {
   const supabase = getSupabaseAdmin();
   const { data: admins } = await supabase
     .from("telegram_admins")
     .select("*")
     .eq("is_active", true);
 
-  if (!admins?.length) return;
+  const fallbackIds = getConfiguredAdminChatIds();
+  const targetAdmins =
+    admins && admins.length > 0
+      ? admins
+      : fallbackIds.map((chat_id) => ({ id: chat_id, chat_id, last_ping_message_id: null }));
+
+  if (!targetAdmins.length) return;
   const html = buildMessageHtml(app, latestEvent);
   const reply_markup = buildKeyboard(app);
 
-  for (const admin of admins) {
+  for (const admin of targetAdmins) {
     const { data: ref } = await supabase
       .from("telegram_message_refs")
       .select("*")
@@ -108,9 +194,12 @@ export async function syncApplicationToTelegram(app: any, latestEvent: string, s
         message_id: messageId,
         text: html,
         parse_mode: "HTML",
-        reply_markup: reply_markup ?? { inline_keyboard: [] }
+        reply_markup: reply_markup ?? { inline_keyboard: [] },
       });
-      if (!editRes.ok && String(editRes.description || "").includes("message to edit not found")) {
+      if (
+        !editRes.ok &&
+        String(editRes.description || "").includes("message to edit not found")
+      ) {
         messageId = undefined;
       }
     }
@@ -120,16 +209,19 @@ export async function syncApplicationToTelegram(app: any, latestEvent: string, s
         chat_id: admin.chat_id,
         text: html,
         parse_mode: "HTML",
-        reply_markup
+        reply_markup,
       });
       if (sent.ok) {
         messageId = sent.result.message_id;
-        await supabase.from("telegram_message_refs").upsert({
-          application_id: app.id,
-          chat_id: admin.chat_id,
-          message_id: messageId,
-          stage: app.current_stage
-        }, { onConflict: "application_id,chat_id" });
+        await supabase.from("telegram_message_refs").upsert(
+          {
+            application_id: app.id,
+            chat_id: admin.chat_id,
+            message_id: messageId,
+            stage: app.current_stage,
+          },
+          { onConflict: "application_id,chat_id" }
+        );
       }
     }
 
@@ -137,23 +229,25 @@ export async function syncApplicationToTelegram(app: any, latestEvent: string, s
       if (admin.last_ping_message_id) {
         await tgCall("deleteMessage", {
           chat_id: admin.chat_id,
-          message_id: admin.last_ping_message_id
+          message_id: admin.last_ping_message_id,
         }).catch(() => {});
       }
       const pingText = [
-        `🔔 <b>${latestEvent}</b>`,
-        `${app.full_name} · ${formatETB(Number(app.loan_amount))}`,
-        STAGE_TO_SHORT_CODE[app.current_stage] ? `⚠️ Action required` : `ℹ️ Status updated`,
-        `👆 Tap the quoted message to open the application`
+        `🔔 <b>${escapeHtml(latestEvent)}</b>`,
+        `${escapeHtml(app.full_name)} · ${escapeHtml(formatETB(Number(app.loan_amount)))}`,
+        STAGE_TO_SHORT_CODE[app.current_stage]
+          ? `⚠️ Action required`
+          : `ℹ️ Status updated`,
+        `👆 Tap the quoted message to open the application`,
       ].join("\n");
 
       const ping = await tgCall("sendMessage", {
         chat_id: admin.chat_id,
         text: pingText,
         parse_mode: "HTML",
-        reply_parameters: { message_id: messageId }
+        reply_parameters: { message_id: messageId },
       });
-      if (ping.ok) {
+      if (ping.ok && typeof admin.id === "number") {
         await supabase
           .from("telegram_admins")
           .update({ last_ping_message_id: ping.result.message_id })
