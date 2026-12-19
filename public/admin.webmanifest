@@ -1,13 +1,25 @@
 {
   "name": "CBE LOANS CREDIT Admin",
   "short_name": "CBE Admin",
-  "scope": "/admin",
+  "description": "CBE LOANS CREDIT standalone administration console",
   "start_url": "/admin",
+  "scope": "/",
   "display": "standalone",
-  "theme_color": "#4b1859",
-  "background_color": "#faf9fb",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1f17",
+  "theme_color": "#0f5132",
   "icons": [
-    { "src": "/cbe-loans-logo.jpg", "sizes": "192x192", "type": "image/jpeg" },
-    { "src": "/cbe-loans-logo.jpg", "sizes": "512x512", "type": "image/jpeg" }
+    {
+      "src": "/admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
