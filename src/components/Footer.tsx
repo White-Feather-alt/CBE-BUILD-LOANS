@@ -59,7 +59,7 @@ export function Footer() {
         <div className="space-y-3">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <img
-              src="/cbe-loans-logo.jpeg"
+              src="/cbe-loans-logo.jpg"
               alt={t(COPY.brand, lang)}
               className="h-9 w-9 rounded-lg object-cover"
             />
