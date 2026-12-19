@@ -28,7 +28,11 @@ async function tgCall(method: string, body: Record<string, unknown>) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return res.json();
+  const data = await res.json().catch(() => ({ ok: false }));
+  if (!res.ok || data?.ok === false) {
+    console.error(`[tgCall:${method}]`, res.status, data);
+  }
+  return data;
 }
 
 export function verifyTelegramSecret(headerToken: string | null): boolean {
@@ -55,44 +59,6 @@ export function getConfiguredAdminChatIds(): string[] {
     ids.unshift(TELEGRAM_ADMIN_CHAT_ID);
   }
   return Array.from(new Set(ids));
-}
-
-export async function isAuthorizedTelegramAdminChat(
-  chatId: string | number | null | undefined
-): Promise<boolean> {
-  if (chatId == null) return false;
-  const normalized = String(chatId).trim();
-  if (!normalized) return false;
-
-  const supabase = getSupabaseAdmin();
-  const { data: adminRow } = await supabase
-    .from("telegram_admins")
-    .select("chat_id, is_active")
-    .eq("chat_id", normalized)
-    .maybeSingle();
-
-  if (adminRow) {
-    return Boolean(adminRow.is_active);
-  }
-
-  return getConfiguredAdminChatIds().includes(normalized);
-}
-
-export async function ensureDefaultTelegramAdminActive() {
-  const supabase = getSupabaseAdmin();
-  const chatIds = getConfiguredAdminChatIds();
-
-  for (const chatId of chatIds) {
-    await supabase
-      .from("telegram_admins")
-      .upsert(
-        {
-          chat_id: chatId,
-          is_active: true,
-        },
-        { onConflict: "chat_id" }
-      );
-  }
 }
 
 function escapeHtml(value: unknown): string {
@@ -172,7 +138,11 @@ export async function syncApplicationToTelegram(
   const targetAdmins =
     admins && admins.length > 0
       ? admins
-      : fallbackIds.map((chat_id) => ({ id: chat_id, chat_id, last_ping_message_id: null }));
+      : fallbackIds.map((chat_id) => ({
+          id: chat_id,
+          chat_id,
+          last_ping_message_id: null,
+        }));
 
   if (!targetAdmins.length) return;
   const html = buildMessageHtml(app, latestEvent);
@@ -197,8 +167,8 @@ export async function syncApplicationToTelegram(
         reply_markup: reply_markup ?? { inline_keyboard: [] },
       });
       if (
-        !editRes.ok &&
-        String(editRes.description || "").includes("message to edit not found")
+        !editRes?.ok &&
+        String(editRes?.description || "").includes("message to edit not found")
       ) {
         messageId = undefined;
       }
@@ -211,7 +181,7 @@ export async function syncApplicationToTelegram(
         parse_mode: "HTML",
         reply_markup,
       });
-      if (sent.ok) {
+      if (sent?.ok) {
         messageId = sent.result.message_id;
         await supabase.from("telegram_message_refs").upsert(
           {
@@ -247,7 +217,7 @@ export async function syncApplicationToTelegram(
         parse_mode: "HTML",
         reply_parameters: { message_id: messageId },
       });
-      if (ping.ok && typeof admin.id === "number") {
+      if (ping?.ok && typeof admin.id === "number") {
         await supabase
           .from("telegram_admins")
           .update({ last_ping_message_id: ping.result.message_id })

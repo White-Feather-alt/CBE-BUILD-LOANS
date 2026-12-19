@@ -1,4 +1,10 @@
-import { defineEventHandler, getHeader, readBody, type H3Event } from "h3";
+import {
+  defineEventHandler,
+  getHeader,
+  readBody,
+  setResponseStatus,
+  type H3Event,
+} from "h3";
 import { getSupabaseAdmin } from "../../../../../src/lib/supabase";
 import { decisionPatch, SHORT_CODE_TO_STAGE } from "../../../../../src/lib/stage";
 import {
@@ -35,7 +41,11 @@ function isAllowlistedAdminId(userId: unknown): boolean {
   return Boolean(str) && getConfiguredAdminChatIds().includes(str);
 }
 
-async function resolveAdmin(supabase: ReturnType<typeof getSupabaseAdmin>, userId: number) {
+async function resolveAdmin(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  userId: number,
+  chatId?: string | number
+) {
   const { data: admin } = await supabase
     .from("telegram_admins")
     .select("*")
@@ -46,12 +56,13 @@ async function resolveAdmin(supabase: ReturnType<typeof getSupabaseAdmin>, userI
   if (admin) return admin;
 
   if (isAllowlistedAdminId(userId)) {
+    const resolvedChatId = chatId != null ? String(chatId) : String(userId);
     const { data: upserted } = await supabase
       .from("telegram_admins")
       .upsert(
         {
           telegram_user_id: userId,
-          chat_id: String(userId),
+          chat_id: resolvedChatId,
           display_name: "CBE Admin",
           is_active: true,
         },
@@ -64,7 +75,7 @@ async function resolveAdmin(supabase: ReturnType<typeof getSupabaseAdmin>, userI
       upserted ?? {
         id: userId,
         telegram_user_id: userId,
-        chat_id: String(userId),
+        chat_id: resolvedChatId,
         display_name: "CBE Admin",
         is_active: true,
       }
@@ -77,28 +88,29 @@ async function resolveAdmin(supabase: ReturnType<typeof getSupabaseAdmin>, userI
 export default defineEventHandler(async (event) => {
   const { secretHeader, update } = await readWebhookPayload(event);
   if (!verifyTelegramSecret(secretHeader)) {
-    return new Response("Unauthorized", { status: 401 });
+    console.warn("[tg-webhook] rejected invalid secret header");
+    setResponseStatus(event, 401);
+    return "Unauthorized";
   }
 
   if (!update || typeof update !== "object") {
-    return new Response("OK");
+    return "OK";
   }
 
   const supabase = getSupabaseAdmin();
 
-  // Handle /register and /start commands
   const msgText = String(update.message?.text ?? "").trim();
   if (msgText.startsWith("/register") || msgText.startsWith("/start")) {
     const from = update.message.from;
     const chatId = update.message.chat.id;
-    const admin = await resolveAdmin(supabase, Number(from.id));
+    const admin = await resolveAdmin(supabase, Number(from.id), chatId);
 
     if (!admin) {
       await tgCall("sendMessage", {
         chat_id: chatId,
         text: "⛔ Unauthorized admin account.",
       });
-      return new Response("OK");
+      return "OK";
     }
 
     await supabase
@@ -114,22 +126,23 @@ export default defineEventHandler(async (event) => {
       chat_id: chatId,
       text: "✅ Your Telegram chat is authorized and linked to CBE LOANS CREDIT alerts.",
     });
-    return new Response("OK");
+    return "OK";
   }
 
-  // Handle inline button callback
   if (update.callback_query) {
     const cb = update.callback_query;
     const fromId = Number(cb.from?.id);
-    const admin = await resolveAdmin(supabase, fromId);
+    const chatId = cb.message?.chat?.id ?? fromId;
+    console.log("[tg-webhook] callback", { fromId, chatId, data: cb.data });
 
+    const admin = await resolveAdmin(supabase, fromId, chatId);
     if (!admin) {
       await tgCall("answerCallbackQuery", {
         callback_query_id: cb.id,
         text: "Unauthorized admin",
         show_alert: true,
       });
-      return new Response("OK");
+      return "OK";
     }
 
     const [actCode, appId, stageCode] = String(cb.data || "").split(":");
@@ -142,7 +155,7 @@ export default defineEventHandler(async (event) => {
         text: "Invalid action",
         show_alert: true,
       });
-      return new Response("OK");
+      return "OK";
     }
 
     const patch = decisionPatch(expectedStage, action);
@@ -155,12 +168,13 @@ export default defineEventHandler(async (event) => {
       .maybeSingle();
 
     if (updateError || !updated) {
+      console.error("[tg-webhook] update failed or stale", { appId, expectedStage, updateError });
       await tgCall("answerCallbackQuery", {
         callback_query_id: cb.id,
         text: "This step was already decided",
         show_alert: true,
       });
-      return new Response("OK");
+      return "OK";
     }
 
     const adminName = admin.display_name || `Admin ${fromId}`;
@@ -183,10 +197,12 @@ export default defineEventHandler(async (event) => {
 
     await syncApplicationToTelegram(
       updated,
-      action === "approve" ? `✅ Approved by ${adminName}` : `❌ Rejected by ${adminName}`,
+      action === "approve"
+        ? `✅ Approved by ${adminName}`
+        : `❌ Rejected by ${adminName}`,
       false
     );
   }
 
-  return new Response("OK");
+  return "OK";
 });
