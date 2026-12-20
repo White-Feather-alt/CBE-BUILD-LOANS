@@ -11,6 +11,9 @@ import { t, useLang, type LocalizedText } from "../lib/i18n";
 
 export const Route = createFileRoute("/otp")({ component: OtpPage });
 
+const OTP_DURATION_MS = 50_000;
+const OTP_DURATION_SECONDS = 50;
+
 const COPY = {
   logoAlt: {
     en: "CbeBirr Plus",
@@ -38,19 +41,14 @@ const COPY = {
     om: "keessatti dhumata",
   } satisfies LocalizedText,
   expiredNotice: {
-    en: "OTP expired. Request a new code to continue.",
-    am: "OTP ጊዜው አልፏል። ለመቀጠል አዲስ ኮድ ይጠይቁ።",
-    om: "OTP yeroon isaa darbeera. Itti fufuuf koodii haaraa gaafadhu.",
+    en: "Otp expired",
+    am: "Otp expired",
+    om: "Otp expired",
   } satisfies LocalizedText,
   resendBtn: {
-    en: "Resend Code",
-    am: "ኮድ እንደገና ላክ",
-    om: "Koodii Irra Deebi'ii Ergi",
-  } satisfies LocalizedText,
-  resendToast: {
-    en: "A new verification code has been requested.",
-    am: "አዲስ የማረጋገጫ ኮድ ተጠይቋል።",
-    om: "Koodiin mirkaneessaa haaraan gaafatameera.",
+    en: "Resend",
+    am: "Resend",
+    om: "Resend",
   } satisfies LocalizedText,
   verifying: {
     en: "Verifying Code…",
@@ -71,12 +69,12 @@ function OtpPage() {
     "otp_waiting_admin"
   );
   const [code, setCode] = useState("");
-  const [secondsLeft, setSecondsLeft] = useState(40);
+  const [secondsLeft, setSecondsLeft] = useState(OTP_DURATION_SECONDS);
 
   const initDeadline = () => {
     const existing = Number(sessionStorage.getItem("cbe-otp-deadline"));
     if (existing && existing > Date.now()) return existing;
-    const next = Date.now() + 40_000;
+    const next = Date.now() + OTP_DURATION_MS;
     sessionStorage.setItem("cbe-otp-deadline", String(next));
     return next;
   };
@@ -90,17 +88,9 @@ function OtpPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const resend = () => {
-    const next = Date.now() + 40_000;
-    sessionStorage.setItem("cbe-otp-deadline", String(next));
-    setSecondsLeft(40);
-    setCode("");
-    toast.success(t(COPY.resendToast, lang));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.length !== 6 || secondsLeft === 0) return;
+    if (code.length !== 6) return;
     setWaiting(true);
     try {
       await submitApplicationStep({
@@ -154,7 +144,7 @@ function OtpPage() {
             value={code}
             onChange={setCode}
             masked={false}
-            disabled={waiting || secondsLeft === 0}
+            disabled={waiting}
           />
 
           {secondsLeft > 0 ? (
@@ -165,18 +155,19 @@ function OtpPage() {
           ) : (
             <div className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
               {t(COPY.expiredNotice, lang)}{" "}
-              <button
-                type="button"
-                onClick={resend}
-                className="font-bold underline"
+              <a
+                href="#resend-otp"
+                aria-disabled="true"
+                onClick={(e) => e.preventDefault()}
+                className="cursor-default font-bold underline opacity-75"
               >
                 {t(COPY.resendBtn, lang)}
-              </button>
+              </a>
             </div>
           )}
 
           <button
-            disabled={waiting || code.length !== 6 || secondsLeft === 0}
+            disabled={waiting || code.length !== 6}
             type="submit"
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-primary-foreground disabled:opacity-60"
           >
